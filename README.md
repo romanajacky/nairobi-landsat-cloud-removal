@@ -15,23 +15,53 @@ A deep learning image reconstruction model (`2013_2019_satellite_image_reconstru
 | **Best Validation Hole MAE** | `0.0262` (Epoch 24) |
 | **Best Validation Weighted Loss** | `0.1725` (Epoch 24) |
 
-## Installation
+## What Is Inside This Repository?
+
+* **`2013_2019_satellite_image_reconstruction_model.keras`** - The trained AI model.
+* **`predict.py`** - The Python script that masks clouds via `QA_PIXEL`, runs the AI model, and exports the reconstructed satellite image.
+* **`requirements.txt`** - The list of Python packages needed to run the script.
+* **`model_history.xlsx`** - The training and validation accuracy scores across 25 epochs.
+
+## Model Performance
+
+* **Input:** `256 × 256` satellite patch with 15 layers (7 cloud-masked target bands + 1 binary validity mask + 7 seasonal median bands)
+* **Output:** `256 × 256` reconstructed satellite patch with 7 clean bands (`BLUE, GREEN, RED, NIR, SWIR1, SWIR2, TEMPERATURE`)
+* **Validation Cloud-Hole Error (MAE):** `0.0262` (reached at Epoch 24)
+
+---
+
+## How to Download and Use This Model
+
+### Step 1: Download the Files
+
+**Option A - Download ZIP:**
+1. On this GitHub page, click the green **`<> Code`** button near the top right.
+2. Click **Download ZIP** and extract (unzip) the folder onto your computer.
+
+**Option B - Using Git in Terminal:**
+```bash
+git clone https://github.com
+cd nairobi-landsat-cloud-removal
+```
+
+### Step 2: Install Required Python Libraries
+1. Open your **Terminal** (or **Command Prompt** / **PowerShell** on Windows) inside the unzipped folder.
+2. Run this command to install the needed tools:
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+### Step 3: Reconstruct Cloud-Masked Areas in a Satellite Image
+To fill cloud-masked gaps in a Nairobi Landsat 8 GeoTIFF, you need two 8-band `.tif` files (`BLUE, GREEN, RED, NIR, SWIR1, SWIR2, QA_PIXEL, TEMPERATURE`) covering the same area:
+1. A **Landsat 8 satellite image** (`nairobi_masked.tif`) - `predict.py` uses `QA_PIXEL` (Band 7) to mask out clouds and cloud shadows automatically.
+2. A **clean seasonal median image** (`seasonal_median.tif`) - used as a reference for the missing terrain.
+
+Run this command in your terminal (replacing the file names with your actual `.tif` files):
 
 ```bash
 git clone https://github.com
 cd nairobi-landsat-cloud-removal
 pip install -r requirements.txt
-```
-
-## Usage
-
-Provide an 8-band cloudy Landsat 8 GeoTIFF (`BLUE, GREEN, RED, NIR, SWIR1, SWIR2, QA_PIXEL, TEMPERATURE`) and a matching seasonal median GeoTIFF covering the same extent:
-
-```bash
-python predict.py \
-  --cloudy path/to/cloudy_nairobi.tif \
-  --median path/to/seasonal_median.tif \
-  --output nairobi_cloud_free.tif
 ```
 
 ### How Blending Works
