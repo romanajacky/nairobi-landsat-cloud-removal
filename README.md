@@ -1,4 +1,4 @@
-# Multi-Temporal U-Net for Landsat 8 Cloud Removal (Nairobi, Kenya)
+# Multi-Temporal U-Net for Landsat 8 Cloud Mask Reconstruction (Nairobi, Kenya)
 
 A deep learning image reconstruction model (`2013_2019_satellite_image_reconstruction_model.keras`) trained to reconstruct cloud- and shadow-occluded pixels in **Landsat 8 Collection 2 Level-2** satellite imagery over **Nairobi County, Kenya (2013–2019)** using season-matched historical median composites.
 
