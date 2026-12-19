@@ -6,9 +6,9 @@
 [![TensorFlow](https://img.shields.io/badge/TensorFlow-2.x-orange?logo=tensorflow&logoColor=white)](https://www.tensorflow.org/)
 [![Landsat 8](https://img.shields.io/badge/Satellite-Landsat%208-blue)](https://www.usgs.gov/landsat-missions)
 
-A deep learning image reconstruction application powered by a **Multi-Temporal U-Net** to reconstruct cloud- and shadow-occluded areas in **Landsat 8** satellite imagery over **Nairobi County, Kenya**.
+A deep learning image reconstruction application using **Multi-Temporal U-Net** to reconstruct cloud- and shadow-occluded areas in **Landsat 8** satellite imagery over **Nairobi County, Kenya**.
 
-The model pairs a cloudy or cloud-masked Landsat 8 scene with a clean seasonal median reference composite to reconstruct missing surface reflectance and land surface temperature layers while preserving valid clear-sky observations.
+The model pairs a cloudy or cloud-masked Landsat 8 scene with a clean seasonal median composite to reconstruct missing surface reflectance and land surface temperature layers while retaining valid clear-sky observations.
 
 - 🌐 **Live Application:** [Nairobi Landsat 8 Cloud Mask Reconstruction](https://nairobi-landsat-cloud-removal-hly5vpd8o3kcazjqnmb8qm.streamlit.app/)
 - 💻 **GitHub Repository:** [romanajacky/nairobi-landsat-cloud-removal](https://github.com/romanajacky/nairobi-landsat-cloud-removal)
@@ -37,9 +37,9 @@ The model pairs a cloudy or cloud-masked Landsat 8 scene with a clean seasonal m
 
 ## 1. Model Overview
 
-The project implements a **five-level Encoder–Decoder U-Net** architecture for multispectral and thermal satellite image reconstruction.
+The project is based on the architecture of a 5-level Encoder-Decoder U-Net, which is applied for the reconstruction of multispectral and thermal satellite images.
 
-By learning spatial and temporal relationships between cloudy Landsat 8 scenes and season-matched reference composites, the network reconstructs areas obscured by clouds or removed during cloud masking.
+The network learns spatial and temporal relationships between cloudy Landsat 8 images and season-matched reference composites to reconstruct areas that are hidden by clouds or removed during cloud masking.
 
 ### Architecture Specifications
 
@@ -59,7 +59,7 @@ By learning spatial and temporal relationships between cloudy Landsat 8 scenes a
 | **Seasonal Reference Physical Bands** | `7` | Clean season-matched reference median layers |
 | **Total** | **`15`** | Stacked along the channel axis |
 
-The seven physical bands are:
+The seven bands are:
 
 1. `BLUE`
 2. `GREEN`
@@ -102,9 +102,7 @@ The model was trained on multi-temporal **Landsat 8 Collection 2 Level-2** image
 
 The network was trained using a **Weighted Masked L1 Loss** function that prioritizes reconstruction fidelity inside occluded cloud holes while maintaining stability over clear-sky pixels:
 
-\[
-\mathcal{L} = 6 \times \text{MAE}_{\text{hole}} + 1 \times \text{MAE}_{\text{clear}}
-\]
+$$\mathcal{L} = 6 \times \text{MAE}_{\text{hole}} + 1 \times \text{MAE}_{\text{clear}}$$
 
 ### Validation Performance
 
@@ -149,9 +147,9 @@ nairobi-landsat-cloud-removal/
 
 The web application is deployed on **Streamlit Community Cloud**:
 
-👉 **[Launch Nairobi Landsat 8 Cloud Mask Reconstruction App](https://nairobi-landsat-cloud-removal-hly5vpd8o3kcazjqnmb8qm.streamlit.app/)**
+**[Launch Nairobi Landsat 8 Cloud Mask Reconstruction App](https://nairobi-landsat-cloud-removal-hly5vpd8o3kcazjqnmb8qm.streamlit.app/)**
 
-The interface allows users to upload both GeoTIFF inputs, inspect image previews, process satellite imagery, and download the reconstructed seven-band GeoTIFF directly through their browser.
+Users can upload both GeoTIFF inputs, view image previews, process satellite imagery and download the resulting seven-band GeoTIFF directly through their web browser.
 
 ---
 
@@ -176,10 +174,15 @@ Upload a Landsat 8 GeoTIFF ordered as follows:
 
 ### Input 2: Clean Seasonal Median Reference (`7` or `8` Bands)
 
-Upload a clean seasonal median reference GeoTIFF representing the same climatological season as the target observation.
+Upload a cloud-free seasonal median reference GeoTIFF from the same climatological season as the target observation (e.g., a target scene from the March – May long rains season and a reference scene from the same season, e.g., a dry-season target scene and a reference scene from the dry season, January – February or June – September).
 
-- **8-band GeoTIFF:** `BLUE, GREEN, RED, NIR, SWIR1, SWIR2, QA_PIXEL, TEMPERATURE`. The `QA_PIXEL` band is automatically skipped during physical-band preparation.
-- **7-band GeoTIFF:** `BLUE, GREEN, RED, NIR, SWIR1, SWIR2, TEMPERATURE`. Recommended for median composites.
+The application accepts two band layouts for the seasonal median reference:
+
+- **8-band GeoTIFF:** `BLUE, GREEN, RED, NIR, SWIR1, SWIR2, QA_PIXEL, TEMPERATURE`
+  Supported for compatibility when exporting both the target and reference images using the same 8-band preprocessing pipeline. During preprocessing, the application automatically skips Band 7 (`QA_PIXEL` at array index `6`) and extracts only the seven physical bands (`BLUE` through `SWIR2` plus `TEMPERATURE` at array index `7`).
+- **7-band GeoTIFF (Recommended):** `BLUE, GREEN, RED, NIR, SWIR1, SWIR2, TEMPERATURE`
+Contains only the six optical surface reflectance bands and the Kelvin land surface temperature band. This is the preferred format for multi-image `.median()` composites because pixel-wise median aggregation produces valid physical values across all seven layers without generating meaningless quality-bitmask averages.
+
 
 ### Spatial Compatibility Requirements
 
@@ -190,23 +193,22 @@ Both uploaded GeoTIFFs must share matching:
 - **Affine transformation:** Pixel grid alignment and resolution.
 
 > [!IMPORTANT]
-> The application validates matching dimensions, CRS, and affine transforms. It does **not** automatically reproject, resample, or align images with different spatial grids. Ensure both inputs are prepared on the exact same pixel grid before uploading.
+> The application validates matching dimensions, CRS, and affine transforms. It does **not** automatically reproject, resample, or align images with different spatial grids. Ensure both inputs are prepared on the same pixel grid before uploading.
 
 ---
 
 ## 6. Image Reconstruction Workflow
 
-1. **Image Upload:** Upload the target Landsat 8 GeoTIFF and seasonal median reference composite.
-2. **Input Validation:** Verify band counts, raster dimensions, CRS, affine transforms, and model input compatibility.
-3. **Band Preparation:** Extract and normalize the six optical bands and one thermal band.
-4. **Cloud and Mask Detection:** Identify clouds (`QA_PIXEL` bit 3), cloud shadows (`QA_PIXEL` bit 4), and pre-masked zero-value holes.
-5. **Validity Mask Generation:** Build a binary clear-sky mask separating valid pixels from missing areas.
-6. **Patch Extraction:** Divide the image into `256 × 256` spatial patches.
-7. **Model Prediction:** Run the Multi-Temporal U-Net across the extracted patches.
-8. **Clear-Pixel Preservation:** Blend valid clear-sky observations with predicted values in areas requiring reconstruction.
-9. **Inverse Scaling:** Convert normalized outputs back to physical surface reflectance and Kelvin temperature.
-10. **GeoTIFF Export:** Write a georeferenced seven-band `Float32` GeoTIFF retaining the target image's spatial metadata.
-
+1. **Image Upload:** Upload your cloudy or cloud-masked Landsat 8 GeoTIFF and your clean seasonal median GeoTIFF.
+2. **Input Validation:** Check that both files have the required band counts, matching image dimensions (`width` and `height`), and identical spatial grids (`CRS` and `transform`).
+3. **Band Preparation and Scaling:** Extract the six optical bands (`BLUE` to `SWIR2`) and one thermal band (`TEMPERATURE`). Normalize the optical and thermal values using their respective preprocessing ranges.
+4. **Cloud and Gap Detection:** Use `QA_PIXEL` (bit 3 for clouds and bit 4 for cloud shadows) and zero-value detection to identify cloud- and shadow-affected pixels and previously masked gaps.
+5. **Validity Mask Generation:** Create a binary mask identifying valid clear-sky pixels (`1`) and pixels requiring reconstruction (`0`), including detected image borders.
+6. **Patch Extraction:** Prepare the image boundaries and divide the imagery into `256 × 256` pixel patches.
+7. **AI Prediction:** Feed each patch, together with its validity mask and corresponding seasonal reference data, into the Multi-Temporal U-Net to predict missing surface information.
+8. **Image Blending:** Retain valid clear-sky observations and use model predictions to reconstruct pixels identified as missing or cloud-affected.
+9. **Inverse Scaling:** Convert normalized predictions back into physical surface reflectance values and Kelvin temperatures.
+10. **GeoTIFF Export:** Save the reconstructed image as a georeferenced seven-band `Float32` GeoTIFF, retaining the target image's spatial metadata for use in QGIS or ArcGIS.
 ---
 
 ## 7. Reconstruction and Blending
@@ -215,10 +217,10 @@ Instead of replacing the entire scene with model-generated predictions, the pipe
 
 - **Clear-Sky Pixels:** Retained from the original target observation through clear-mask blending.
 - **Cloud and Shadow Holes:** Filled using Multi-Temporal U-Net predictions.
-- **Output Bands:** Predictions are inverse-scaled to physical units for `BLUE, GREEN, RED, NIR, SWIR1, SWIR2, TEMPERATURE`.
+- **Output Bands:** Predictions are inverse-scaled to physical units (surface reflectance for `BLUE, GREEN, RED, NIR, SWIR1, SWIR2`, and Kelvin for `TEMPERATURE`).
 
 > [!NOTE]
-> Optical and thermal values are clipped to the model's configured preprocessing ranges during normalization. The optical range is `[-0.05, 1.2]` for surface reflectance, while the thermal range is based on `273.15 K` to `328.15 K`. Consequently, exact preservation of original values outside these ranges is not guaranteed.
+> Optical and thermal values are clipped to the model's configured preprocessing ranges during normalisation. Surface reflectance values are clipped to `[-0.05, 1.2]`, while thermal values are clipped to the equivalent of `273.15 K` to `328.15 K`. Consequently, original values outside these ranges cannot be recovered exactly during inverse scaling.
 
 ---
 
