@@ -10,12 +10,12 @@ A deep learning image reconstruction application using **Multi-Temporal U-Net** 
 
 The model pairs a cloudy or cloud-masked Landsat 8 scene with a clean seasonal median composite to reconstruct missing surface reflectance and land surface temperature layers while retaining valid clear-sky observations.
 
-- 🌐 **Live Application:** [Nairobi Landsat 8 Cloud Mask Reconstruction](https://nairobi-landsat-cloud-removal-hly5vpd8o3kcazjqnmb8qm.streamlit.app/)
-- 💻 **GitHub Repository:** [romanajacky/nairobi-landsat-cloud-removal](https://github.com/romanajacky/nairobi-landsat-cloud-removal)
+- **Live Application:** [Nairobi Landsat 8 Cloud Mask Reconstruction](https://nairobi-landsat-cloud-removal-hly5vpd8o3kcazjqnmb8qm.streamlit.app/)
+- **GitHub Repository:** [romanajacky/nairobi-landsat-cloud-removal](https://github.com/romanajacky/nairobi-landsat-cloud-removal)
 
 ---
 
-## 📋 Table of Contents
+## Table of Contents
 
 1. [Model Overview](#1-model-overview)
 2. [Training Dataset and Performance](#2-training-dataset-and-performance)
