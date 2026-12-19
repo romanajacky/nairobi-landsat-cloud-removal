@@ -1,79 +1,65 @@
 # Multi-Temporal U-Net for Landsat 8 Cloud Mask Reconstruction (Nairobi, Kenya)
 
-A deep learning image reconstruction model (`2013_2019_satellite_image_reconstruction_model.keras`) trained to reconstruct cloud- and shadow-occluded pixels in **Landsat 8 Collection 2 Level-2** satellite imagery over **Nairobi County, Kenya (2013-2019)** using season-matched historical median composites.
+[![Streamlit App](https://img.shields.io/badge/Streamlit-Live%20App-FF4B4B?logo=streamlit&logoColor=white)](https://nairobi-landsat-cloud-removal-hly5vpd8o3kcazjqnmb8qm.streamlit.app/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python&logoColor=white)](https://www.python.org/)
+[![TensorFlow](https://img.shields.io/badge/TensorFlow-2.x-orange?logo=tensorflow&logoColor=white)](https://www.tensorflow.org/)
+[![Landsat 8](https://img.shields.io/badge/Satellite-Landsat%208-blue)](https://www.usgs.gov/landsat-missions)
 
-## Model Overview
+A deep learning image reconstruction application powered by a **Multi-Temporal U-Net** to reconstruct cloud- and shadow-occluded areas in **Landsat 8** satellite imagery over **Nairobi County, Kenya**.
 
-| Attribute | Specification |
-| :--- | :--- |
-| **Model File** | `2013_2019_satellite_image_reconstruction_model.keras` |
-| **Architecture** | 5-Level Encoder–Decoder U-Net (`Conv2D` + `Dropout(0.2)` + `Conv2DTranspose`) |
-| **Input Shape** | `(256, 256, 15)` — Masked Target (7) + Binary Validity Mask (1) + Seasonal Median (7) |
-| **Output Shape** | `(256, 256, 7)` — `BLUE, GREEN, RED, NIR, SWIR1, SWIR2, TEMPERATURE` |
-| **Training Dataset** | 7,105 Landsat 8 spatial patches (`256 × 256` at 30 m resolution, 2013–2019) |
-| **Loss Function** | Weighted Masked L1 Loss (`6 × Hole MAE + 1 × Clear MAE`) |
-| **Best Validation Hole MAE** | `0.0262` (Epoch 24) |
-| **Best Validation Weighted Loss** | `0.1725` (Epoch 24) |
+The model pairs a cloudy or cloud-masked Landsat 8 scene with a clean seasonal median reference composite to reconstruct missing surface reflectance and land surface temperature layers while preserving valid clear-sky observations.
 
-## What Is Inside This Repository?
-
-- **`2013_2019_satellite_image_reconstruction_model.keras`** - The trained deep learning model.
-- **`predict.py`** - Python inference script for processing satellite imagery and exporting reconstructed GeoTIFFs.
-- **`requirements.txt`** - Python packages required to run the inference script.
-- **`model history.xlsx`** - Training and validation metrics recorded across 25 epochs.
-
-## Model Performance
-
-- **Input:** A `256 × 256` satellite patch with 15 channels: 7 cloud-masked target bands, 1 binary validity mask and 7 seasonal median reference bands.
-- **Output:** A `256 × 256` reconstructed satellite patch containing 7 bands: `BLUE, GREEN, RED, NIR, SWIR1, SWIR2, TEMPERATURE`.
-- **Validation Cloud-Hole MAE:** `0.0262`, achieved at Epoch 24.
-- **Best Validation Weighted Loss:** `0.1725`, achieved at Epoch 24.
+- 🌐 **Live Application:** [Nairobi Landsat 8 Cloud Mask Reconstruction](https://nairobi-landsat-cloud-removal-hly5vpd8o3kcazjqnmb8qm.streamlit.app/)
+- 💻 **GitHub Repository:** [romanajacky/nairobi-landsat-cloud-removal](https://github.com/romanajacky/nairobi-landsat-cloud-removal)
 
 ---
 
-## How to Download and Use This Model
+## 📋 Table of Contents
 
-### Step 1: Download the Repository
+1. [Model Overview](#1-model-overview)
+2. [Training Dataset and Performance](#2-training-dataset-and-performance)
+3. [Repository Contents](#3-repository-contents)
+4. [Live Application](#4-live-application)
+5. [Input Data Requirements](#5-input-data-requirements)
+6. [Image Reconstruction Workflow](#6-image-reconstruction-workflow)
+7. [Reconstruction and Blending](#7-reconstruction-and-blending)
+8. [Installation and Local Setup](#8-installation-and-local-setup)
+9. [Streamlit Configuration](#9-streamlit-configuration)
+10. [Google Earth Engine Data Preparation](#10-google-earth-engine-data-preparation)
+11. [Output](#11-output)
+12. [Technologies Used](#12-technologies-used)
+13. [Limitations](#13-limitations)
+14. [Citation](#14-citation)
+15. [License](#15-license)
 
-You can download the project files using either of the following options.
+---
 
-**Option A - Download ZIP**
+## 1. Model Overview
 
-1. Open this GitHub repository.
-2. Click the green **`<> Code`** button near the top right.
-3. Select **Download ZIP**.
-4. Extract the downloaded ZIP folder onto your computer.
+The project implements a **five-level Encoder–Decoder U-Net** architecture for multispectral and thermal satellite image reconstruction.
 
-**Option B - Clone Using Git**
+By learning spatial and temporal relationships between cloudy Landsat 8 scenes and season-matched reference composites, the network reconstructs areas obscured by clouds or removed during cloud masking.
 
-Open your terminal, Command Prompt or PowerShell and run:
+### Architecture Specifications
 
-```bash
-git clone https://github.com/romanajacky/nairobi-landsat-cloud-removal.git
-cd nairobi-landsat-cloud-removal
-```
+| Parameter | Specification |
+| :--- | :--- |
+| **Architecture** | 5-Level Encoder–Decoder U-Net |
+| **Core Layers** | `Conv2D` · `Dropout(0.2)` · `Conv2DTranspose` |
+| **Input Patch Shape** | `(256, 256, 15)` |
+| **Output Patch Shape** | `(256, 256, 7)` |
 
-### Step 2: Install Required Python Libraries
+### Model Input (`15` Channels)
 
-Open your terminal inside the downloaded or cloned project folder.
+| Input Component | Channels | Description |
+| :--- | :---: | :--- |
+| **Target Image Physical Bands** | `7` | Cloudy target reflectance and thermal layers |
+| **Validity Mask** | `1` | Binary clear-sky versus missing/cloud mask |
+| **Seasonal Reference Physical Bands** | `7` | Clean season-matched reference median layers |
+| **Total** | **`15`** | Stacked along the channel axis |
 
-Run:
-
-```bash
-pip install -r requirements.txt
-```
-
-This installs the Python dependencies required by the inference script.
-
-### Step 3: Reconstruct Cloud-Masked Areas in a Satellite Image
-
-To reconstruct cloud-masked areas in a Nairobi Landsat 8 GeoTIFF, prepare two georeferenced `.tif` files covering the **same geographical area, spatial extent, resolution and grid**.
-
-**Input 1: Cloud-Masked Landsat Image**
-
-File name: `nairobi_masked.tif`
-
-This input contains eight bands in the following order:
+The seven physical bands are:
 
 1. `BLUE`
 2. `GREEN`
@@ -81,65 +67,357 @@ This input contains eight bands in the following order:
 4. `NIR`
 5. `SWIR1`
 6. `SWIR2`
-7. `QA_PIXEL`
-8. `TEMPERATURE`
+7. `TEMPERATURE`
 
-The `QA_PIXEL` band provides the quality information used to identify cloud and cloud-shadow pixels.
+> [!NOTE]
+> The `QA_PIXEL` band is used during preprocessing to detect cloud and cloud-shadow pixels (`bits 3 & 4`). It is not included among the seven reconstructed output bands.
 
-**Input 2: Clean Seasonal Median Reference**
+### Model Output (`7` Channels)
 
-File name: `seasonal_median.tif`
+The model outputs seven reconstructed physical bands with shape `(256, 256, 7)`:
 
-This image contains the same eight bands (`BLUE, GREEN, RED, NIR, SWIR1, SWIR2, QA_PIXEL, TEMPERATURE`) as the target image.
-
-It provides season-matched historical spectral and thermal information to support the reconstruction of missing pixel values.
-
-**Run the Reconstruction Script**
-
-After preparing both input files, run the following command from your project directory:
-
-```bash
-python predict.py --cloudy nairobi_masked.tif --median seasonal_median.tif --output nairobi_reconstructed.tif
+```text
+BLUE, GREEN, RED, NIR, SWIR1, SWIR2, TEMPERATURE
 ```
-
-You can replace the input and output file names with the names of your own GeoTIFF files.
-
-**Output**
-
-The reconstructed satellite image will be saved as:
-
-`nairobi_reconstructed.tif`
-
-The output contains seven reconstructed spectral and thermal bands and can be opened in GIS software such as QGIS or ArcGIS.
-
-### How Blending Works
-
-The reconstruction workflow is designed to distinguish between valid observations and missing cloud-affected pixels.
-
-- **Clear Pixels:** Original valid pixels are retained unchanged in the reconstructed output.
-- **Cloud Pixels:** Pixels identified as cloud-affected are reconstructed using the trained U-Net model.
-- **Cloud-Shadow Pixels:** Pixels identified as cloud-shadow-affected are reconstructed using the model.
-- **Physical Values:** Model predictions are converted back to the intended physical data scale before export.
-
-The resulting GeoTIFF is intended for further visualization and analysis in GIS and remote-sensing applications.
 
 ---
 
-## Technologies Used
+## 2. Training Dataset and Performance
 
-- Python
-- TensorFlow / Keras
-- NumPy
-- Rasterio
-- Google Earth Engine
-- Landsat 8 Collection 2 Level-2
+The model was trained on multi-temporal **Landsat 8 Collection 2 Level-2** imagery covering **Nairobi County, Kenya (2013–2019)**.
 
-## Repository
+### Training Dataset
 
-**GitHub:** https://github.com/romanajacky/nairobi-landsat-cloud-removal
+| Parameter | Description |
+| :--- | :--- |
+| **Satellite Sensor** | Landsat 8 (`Collection 2 Level-2`) |
+| **Study Area** | Nairobi County, Kenya |
+| **Study Period** | 2013–2019 |
+| **Spatial Resolution** | 30 metres |
+| **Patch Dimensions** | `256 × 256` pixels |
+| **Total Spatial Patches** | `7,105` |
+| **Input / Output Channels** | `15` → `7` |
 
-## Project Scope
+### Training Loss Configuration
 
-This project demonstrates the application of deep learning and multi-temporal satellite imagery for reconstructing cloud- and shadow-affected Landsat observations over Nairobi County, Kenya.
+The network was trained using a **Weighted Masked L1 Loss** function that prioritizes reconstruction fidelity inside occluded cloud holes while maintaining stability over clear-sky pixels:
 
-It provides an experimental workflow for exploring how historical seasonal imagery can support satellite-image reconstruction and subsequent geospatial analysis.
+\[
+\mathcal{L} = 6 \times \text{MAE}_{\text{hole}} + 1 \times \text{MAE}_{\text{clear}}
+\]
+
+### Validation Performance
+
+| Metric | Best Result | Epoch |
+| :--- | :---: | :---: |
+| **Validation Hole MAE** | `0.0262` | `24` |
+| **Validation Weighted Loss** | `0.1725` | `24` |
+
+---
+
+## 3. Repository Contents
+
+```text
+nairobi-landsat-cloud-removal/
+│
+├── .streamlit/
+│   └── config.toml                                          # Streamlit server upload configuration
+│
+├── streamlit_app.py                                         # Interactive web application
+├── predict.py                                               # Standalone CLI inference script
+├── requirements.txt                                         # Python dependencies
+├── 2013_2019_satellite_image_reconstruction_model.keras     # Trained Multi-Temporal U-Net model
+├── model history.xlsx                                       # 25-epoch training and validation logs
+├── LICENSE                                                  # MIT License
+└── README.md                                                # Project documentation
+```
+
+### Main Files
+
+| File | Description |
+| :--- | :--- |
+| `streamlit_app.py` | Interactive Streamlit web application for uploading GeoTIFFs and downloading reconstructions. |
+| `predict.py` | Standalone Python script for command-line GeoTIFF inference. |
+| `requirements.txt` | Python dependencies required to run the application. |
+| `2013_2019_satellite_image_reconstruction_model.keras` | Trained U-Net reconstruction model. |
+| `model history.xlsx` | Epoch-by-epoch training and validation performance metrics. |
+| `.streamlit/config.toml` | Streamlit server configuration, including the `500 MB` upload limit. |
+
+---
+
+## 4. Live Application
+
+The web application is deployed on **Streamlit Community Cloud**:
+
+👉 **[Launch Nairobi Landsat 8 Cloud Mask Reconstruction App](https://nairobi-landsat-cloud-removal-hly5vpd8o3kcazjqnmb8qm.streamlit.app/)**
+
+The interface allows users to upload both GeoTIFF inputs, inspect image previews, process satellite imagery, and download the reconstructed seven-band GeoTIFF directly through their browser.
+
+---
+
+## 5. Input Data Requirements
+
+The application requires two georeferenced `.tif` or `.tiff` files.
+
+### Input 1: Cloudy or Cloud-Masked Target Image (`8` Bands)
+
+Upload a Landsat 8 GeoTIFF ordered as follows:
+
+| Band Index | Band Name | Role |
+| :---: | :--- | :--- |
+| `1` | `BLUE` | Optical surface reflectance |
+| `2` | `GREEN` | Optical surface reflectance |
+| `3` | `RED` | Optical surface reflectance |
+| `4` | `NIR` | Optical surface reflectance |
+| `5` | `SWIR1` | Optical surface reflectance |
+| `6` | `SWIR2` | Optical surface reflectance |
+| `7` | `QA_PIXEL` | Cloud and cloud-shadow quality bitmask |
+| `8` | `TEMPERATURE` | Land surface temperature (Kelvin) |
+
+### Input 2: Clean Seasonal Median Reference (`7` or `8` Bands)
+
+Upload a clean seasonal median reference GeoTIFF representing the same climatological season as the target observation.
+
+- **8-band GeoTIFF:** `BLUE, GREEN, RED, NIR, SWIR1, SWIR2, QA_PIXEL, TEMPERATURE`. The `QA_PIXEL` band is automatically skipped during physical-band preparation.
+- **7-band GeoTIFF:** `BLUE, GREEN, RED, NIR, SWIR1, SWIR2, TEMPERATURE`. Recommended for median composites.
+
+### Spatial Compatibility Requirements
+
+Both uploaded GeoTIFFs must share matching:
+
+- **Raster dimensions:** `width` and `height`.
+- **Coordinate Reference System:** `CRS`.
+- **Affine transformation:** Pixel grid alignment and resolution.
+
+> [!IMPORTANT]
+> The application validates matching dimensions, CRS, and affine transforms. It does **not** automatically reproject, resample, or align images with different spatial grids. Ensure both inputs are prepared on the exact same pixel grid before uploading.
+
+---
+
+## 6. Image Reconstruction Workflow
+
+1. **Image Upload:** Upload the target Landsat 8 GeoTIFF and seasonal median reference composite.
+2. **Input Validation:** Verify band counts, raster dimensions, CRS, affine transforms, and model input compatibility.
+3. **Band Preparation:** Extract and normalize the six optical bands and one thermal band.
+4. **Cloud and Mask Detection:** Identify clouds (`QA_PIXEL` bit 3), cloud shadows (`QA_PIXEL` bit 4), and pre-masked zero-value holes.
+5. **Validity Mask Generation:** Build a binary clear-sky mask separating valid pixels from missing areas.
+6. **Patch Extraction:** Divide the image into `256 × 256` spatial patches.
+7. **Model Prediction:** Run the Multi-Temporal U-Net across the extracted patches.
+8. **Clear-Pixel Preservation:** Blend valid clear-sky observations with predicted values in areas requiring reconstruction.
+9. **Inverse Scaling:** Convert normalized outputs back to physical surface reflectance and Kelvin temperature.
+10. **GeoTIFF Export:** Write a georeferenced seven-band `Float32` GeoTIFF retaining the target image's spatial metadata.
+
+---
+
+## 7. Reconstruction and Blending
+
+Instead of replacing the entire scene with model-generated predictions, the pipeline blends available observations with model reconstructions.
+
+- **Clear-Sky Pixels:** Retained from the original target observation through clear-mask blending.
+- **Cloud and Shadow Holes:** Filled using Multi-Temporal U-Net predictions.
+- **Output Bands:** Predictions are inverse-scaled to physical units for `BLUE, GREEN, RED, NIR, SWIR1, SWIR2, TEMPERATURE`.
+
+> [!NOTE]
+> Optical and thermal values are clipped to the model's configured preprocessing ranges during normalization. The optical range is `[-0.05, 1.2]` for surface reflectance, while the thermal range is based on `273.15 K` to `328.15 K`. Consequently, exact preservation of original values outside these ranges is not guaranteed.
+
+---
+
+## 8. Installation and Local Setup
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/romanajacky/nairobi-landsat-cloud-removal.git
+cd nairobi-landsat-cloud-removal
+```
+
+### 2. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 3. Launch the Streamlit application locally
+
+```bash
+streamlit run streamlit_app.py
+```
+
+The application will open in your default browser.
+
+<details>
+<summary><strong>View requirements.txt Dependencies</strong></summary>
+
+```text
+tensorflow>=2.16.0
+numpy>=1.26.0
+rasterio>=1.3.9
+scipy>=1.11.0
+pandas>=2.1.0
+openpyxl>=3.1.2
+streamlit>=1.49.0
+```
+
+</details>
+
+---
+
+## 9. Streamlit Configuration
+
+Server upload limits are configured in `.streamlit/config.toml` to accommodate larger multi-band satellite GeoTIFFs.
+
+```toml
+[server]
+maxUploadSize = 500
+```
+
+This sets the maximum permitted upload size to `500 MB`. Streamlit's default XSRF protection is retained.
+
+---
+
+## 10. Google Earth Engine Data Preparation
+
+Google Earth Engine (GEE) can be used to prepare calibrated Landsat 8 scenes and seasonal median reference composites over Nairobi County.
+
+The workflow involves:
+
+1. Define **Nairobi County** as the Area of Interest using `FAO/GAUL/2015/level1`.
+2. Filter `LANDSAT/LC08/C02/T1_L2` by the required date range and season.
+3. Apply `QA_PIXEL` cloud and cloud-shadow masking using bits 3 and 4.
+4. Apply Collection 2 Level-2 physical scale factors:
+   - Optical bands: `0.0000275 × DN - 0.2`
+   - Thermal band: `0.00341802 × DN + 149.0`
+5. Select the six optical bands and temperature band.
+6. Generate the seasonal median composite.
+7. Clip the composite to Nairobi County.
+8. Export the target and reference images using the exact same CRS and pixel grid.
+
+### Example: Landsat 8 MAM 2013 Seasonal Median Composite
+
+The following example generates a March–May 2013 Landsat 8 seasonal median composite. This is a single-season example and is distinct from the model's broader 2013–2019 training period.
+
+<details>
+<summary><strong>Click to Expand GEE Script: Landsat 8 MAM 2013 Seasonal Median Composite</strong></summary>
+
+```javascript
+// --------------------------------------------------
+// 2013 MAM LANDSAT 8 SEASONAL MEDIAN COMPOSITE
+// --------------------------------------------------
+
+var L8_2013_MAM = L8.filterDate(
+  '2013-03-01',
+  '2013-06-01'
+);
+
+print(
+  'Number of Landsat 8 images in 2013 MAM:',
+  L8_2013_MAM.size()
+);
+
+// Calculate seasonal median across 7 physical bands
+var median_2013_MAM = L8_2013_MAM
+  .select([
+    'BLUE',
+    'GREEN',
+    'RED',
+    'NIR',
+    'SWIR1',
+    'SWIR2',
+    'TEMPERATURE'
+  ])
+  .median()
+  .clip(nairobi);
+
+// Display preview on map
+Map.centerObject(nairobi, 10);
+
+Map.addLayer(
+  median_2013_MAM,
+  {
+    bands: ['RED', 'GREEN', 'BLUE'],
+    min: 0,
+    max: 0.3,
+    gamma: 1.1
+  },
+  'Nairobi 2013 MAM Landsat 8 Median'
+);
+
+// Export 7-band GeoTIFF
+Export.image.toDrive({
+  image: median_2013_MAM.toFloat(),
+  description: 'Nairobi_Landsat8_Median_2013_MAM',
+  folder: 'GEE_Exports',
+  fileNamePrefix: 'Nairobi_Landsat8_Median_2013_MAM',
+  region: nairobi.geometry(),
+  scale: 30,
+  crs: 'EPSG:4326',
+  maxPixels: 1e13,
+  fileFormat: 'GeoTIFF'
+});
+```
+
+</details>
+
+> [!WARNING]
+> Do not include `QA_PIXEL` when computing a multi-image `.median()`, as median bitmask integers do not represent valid pixel quality flags.
+>
+> The example uses `EPSG:4326` as its export CRS. This is not automatically compatible with every target GeoTIFF. Before uploading, prepare the reference image to match the target's actual CRS, dimensions, and affine transform.
+
+---
+
+## 11. Output
+
+The application exports a georeferenced **seven-band `Float32` GeoTIFF** suitable for further analysis in **QGIS**, **ArcGIS**, or Python geospatial workflows.
+
+| Band | Name | Physical Unit / Description |
+| :---: | :--- | :--- |
+| `1` | `BLUE` | Surface reflectance (Blue) |
+| `2` | `GREEN` | Surface reflectance (Green) |
+| `3` | `RED` | Surface reflectance (Red) |
+| `4` | `NIR` | Surface reflectance (Near-Infrared) |
+| `5` | `SWIR1` | Surface reflectance (Shortwave Infrared 1) |
+| `6` | `SWIR2` | Surface reflectance (Shortwave Infrared 2) |
+| `7` | `TEMPERATURE` | Land surface temperature (Kelvin) |
+
+---
+
+## 12. Technologies Used
+
+- **Google Earth Engine and Landsat 8 Collection 2 Level-2:** Satellite imagery filtering, cloud masking, and seasonal compositing.
+- **Python and TensorFlow / Keras:** Multi-Temporal U-Net model development and inference.
+- **Rasterio:** GeoTIFF reading, writing, and geospatial metadata handling.
+- **NumPy and SciPy:** Numerical operations and array processing.
+- **Streamlit:** Interactive web application and cloud deployment.
+
+---
+
+## 13. Limitations
+
+- **Geographic Specificity:** The model was trained using imagery over Nairobi County, Kenya. Generalization to other geographical areas and environmental conditions may vary.
+- **Reference Dependency:** Reconstruction quality depends on the availability and quality of a clean seasonal median reference composite.
+- **Grid Alignment:** Target and reference GeoTIFFs must have matching raster dimensions, CRS, and affine transforms.
+- **No Automatic Reprojection:** The application validates spatial compatibility but does not automatically reproject or resample incompatible inputs.
+- **Analytical Scope:** Reconstructed values represent model predictions and should be validated before use in high-precision quantitative applications or transient event detection.
+- **Band Output:** The application reconstructs seven physical bands and does not reconstruct `QA_PIXEL`.
+
+---
+
+## 14. Citation
+
+If you use this model, application, or codebase in research or geospatial workflows, please cite:
+
+```bibtex
+@misc{romana2026nairobi_cloud_removal,
+  author       = {Romana, Jacky},
+  title        = {Multi-Temporal U-Net for Landsat 8 Cloud Mask Reconstruction (Nairobi, Kenya)},
+  year         = {2026},
+  publisher    = {GitHub},
+  howpublished = {\url{https://github.com/romanajacky/nairobi-landsat-cloud-removal}}
+}
+```
+
+---
+
+## 15. License
+
+This project is licensed under the **MIT License** — see the [`LICENSE`](LICENSE) file for details.
